@@ -35,7 +35,7 @@ const maps=$$('.mapbox').map(box=>{
 // 휴대폰에서는 고덕 앱으로 이어지는 길찾기 주소 사용
 if(/Android|iPhone|iPad/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)))$$('a[data-m]').forEach(a=>a.href=a.dataset.m);
 // 주소 복사
-$$('.cp').forEach(b=>b.onclick=async()=>{const t=b.dataset.c;try{await navigator.clipboard.writeText(t)}catch{const a=el('textarea',{value:t});document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('주소를 복사했습니다')});
+$$('.cp').forEach(b=>b.onclick=async()=>{const t=b.dataset.c;try{await navigator.clipboard.writeText(t)}catch{const a=el('textarea',{value:t});document.body.append(a);a.select();document.execCommand('copy');a.remove()}toast('복사했습니다')});
 // 준비물
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const PERSON={'출발 전 준비':['입국신고서 작성 · 1월 15일(금)','여행자보험 가입 (카카오페이손해보험)','알리페이 사용자 인증','알리페이에 해외 결제 카드 등록','고덕지도 로그인','디디택시 로그인','eSIM 또는 로밍 신청','여권 유효기간 확인 (6개월 이상 권장)'],'준비물':['여권','휴대폰, 충전기, 케이블','보조배터리 (기내 반입만 가능)','해외 결제 카드, 위안화 소액','멀티 어댑터 (중국 220V)','겨울 외투, 목도리, 장갑','편한 신발','상비약, 휴지, 물티슈']};
