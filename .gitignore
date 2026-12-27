@@ -1,0 +1,10 @@
+# Supabase URL, 키, 본문 열쇠가 들어 있는 파일
+/config.local.json
+/*.local.sql
+# 완성된 일정 파일에도 URL과 키가 들어간다
+/*.html
+# 암호화하지 않은 일정 원문
+/src/body.html
+/*.pdf
+.playwright-mcp/
+.DS_Store

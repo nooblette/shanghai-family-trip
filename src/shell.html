@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>상하이 2박 3일</title>
+<style>{{CSS}}</style></head><body>
+<div id="lock">{{SKY}}<form><h1>상하이 2박 3일</h1><label for="code">여행 코드 6자리를 입력하세요</label><input id="code" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required><button>열기</button><p id="msg" role="alert"><noscript>이 화면에서는 열 수 없습니다. Chrome이나 Safari로 열어 주세요.</noscript></p></form></div>
+<script type="text/plain" id="box">{{BOX}}</script>
+<script>{
+const URL_={{URL}},PUB={{PUB}},IV={{IV}},K='shanghai-trip-pass';
+const $=s=>document.querySelector(s),msg=t=>$('#msg').textContent=t||'';
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rpc=async(f,a)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(`${URL_}/rest/v1/rpc/${f}`,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(a),signal:c.signal});if(!r.ok)throw Object.assign(new Error(f),{status:r.status});return await r.json()}finally{clearTimeout(t)}};
+const forget=()=>{try{localStorage.removeItem(K)}catch{}};
+const open_=async p=>{const k=await crypto.subtle.importKey('raw',b64(p.key),'AES-GCM',false,['decrypt']);
+ const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(IV)},k,b64($('#box').textContent))));
+ $('#lock').remove();document.body.insertAdjacentHTML('afterbegin',d.html);
+ new Function('API',d.js)({rpc,token:p.token,lock:m=>{forget();try{sessionStorage.setItem(K,m||'')}catch{}location.reload()}})};
+const WHY={format:'숫자 6자리를 입력하세요.',busy:'잠시 후 다시 눌러 주세요.',wait:'여러 번 틀려 잠겼습니다. 15분 뒤에 다시 시도하세요.',day:'오늘 시도 횟수를 넘었습니다. 내일 다시 시도하세요.',setup:'아직 여행 코드가 설정되지 않았습니다.'};
+$('#lock form').onsubmit=async e=>{e.preventDefault();const i=$('#code'),b=$('#lock button'),c=i.value.replace(/\D/g,'');if(c.length!==6){msg(WHY.format);return}
+ b.disabled=true;msg('확인하는 중입니다');
+ try{const r=await rpc('trip_open',{p_code:c});if(!r.ok){msg(r.why==='code'?`코드가 맞지 않습니다. ${r.left}번 더 시도할 수 있습니다.`:WHY[r.why]);i.value='';i.focus();return}
+  const p={token:r.token,key:r.key};try{localStorage.setItem(K,JSON.stringify(p))}catch{}
+  try{await open_(p)}catch(x){console.error(x);forget();msg('일정을 열지 못했습니다. 최신 파일인지 확인하세요.')}
+ }catch(x){msg(x.status===404?'아직 Supabase 설정이 끝나지 않았습니다.':'연결하지 못했습니다. 인터넷을 확인하고 다시 시도하세요.')}finally{b.disabled=false}};
+(async()=>{if(!globalThis.crypto?.subtle){msg('이 화면에서는 열 수 없습니다. 파일을 Chrome이나 Safari로 열어 주세요.');$('#lock button').disabled=true;return}
+ let p=null;try{p=JSON.parse(localStorage.getItem(K));msg(sessionStorage.getItem(K));sessionStorage.removeItem(K)}catch{}
+ if(p?.key)try{await open_(p);return}catch(x){console.error(x);if($('#lock')){forget();msg('일정이 새로 바뀌었습니다. 코드를 다시 입력하세요.')}}
+ $('#code')?.focus()})();
+}</script></body></html>

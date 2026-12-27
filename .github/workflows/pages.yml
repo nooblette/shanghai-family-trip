@@ -1,0 +1,41 @@
+name: GitHub Pages 배포
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Supabase 주소와 공개용 키 채우기
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          p = "site/index.html"
+          s = open(p, encoding="utf-8").read()
+          for n in ("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY"):
+              v = os.environ.get(n, "").strip()
+              assert v, f"{n} secret이 비어 있습니다"
+              assert s.count(f"__{n}__") == 1, n
+              s = s.replace(f"__{n}__", v)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
