@@ -8,27 +8,44 @@ const show=id=>{if(!tabs.some(b=>b.dataset.t===id))id='all';$('.top').dataset.t=
 const go=id=>{history.replaceState(null,'','#'+id);show(id);const y=$('.top').offsetHeight;if(scrollY>y)scrollTo(0,y)};
 tabs.forEach((b,i)=>{b.onclick=()=>go(b.dataset.t);b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();go(n.dataset.t)}}});
 $$('.go').forEach(b=>b.onclick=()=>go(b.dataset.go));
-// 지도: 확대, 이동, 핀 크기 고정
+// 지도: 확대, 이동, 핀 크기 고정. 축소하면 상하이권(gm), 중국 전체(gf) 층이 드러난다
+const NS='http://www.w3.org/2000/svg',sv=(t,a,x='')=>{const e=document.createElementNS(NS,t);for(const n in a)e.setAttribute(n,a[n]);e.textContent=x;return e},GEO=JSON.parse($('.geo').dataset.l);
+let scrolled=0;addEventListener('scroll',()=>scrolled=Date.now(),{passive:true});
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
 const maps=$$('.mapbox').map(box=>{
- const svg=$('svg',box),W=+svg.dataset.w,H=+svg.dataset.h,pins=$$('.pin',svg);let k=1,cx=W/2,cy=H/2;
- const fit=()=>{const w=W/k,h=H/k;cx=Math.min(W-w/2,Math.max(w/2,cx));cy=Math.min(H-h/2,Math.max(h/2,cy));svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);box.classList.toggle('in',k>1);$('.all',box).hidden=k<=1;
-  const s=w/(svg.clientWidth||W),used=pins.map(p=>[p.dataset.x/s-13,p.dataset.y/s-31,26,31]);
+ const svg=$('svg',box),W=+svg.dataset.w,H=+svg.dataset.h,pins=$$('.pin',svg);let k=1,cx=W/2,cy=H/2,raf=0;
+ const hp=pins.find(p=>p.dataset.k==='hotel'),ox=+hp.dataset.x,oy=+hp.dataset.y,um=2**(svg.dataset.z-10),uf=2**(svg.dataset.z-8),det=$('.det',svg),rts=$('.rts',svg);
+ const layer=(id,u)=>{const e=sv('use',{href:'#'+id,transform:`translate(${ox} ${oy}) scale(${u})`});svg.insertBefore(e,det);return e},gf=layer('gf',uf),gm=layer('gm',um);
+ const labs=[['m',um],['f',uf]].flatMap(([l,u])=>GEO[l].map(([t,n,x,y])=>{const g=sv('g',{class:'gl '+t}),h=n.length*(t==='c'?11:12)+4;if(t==='c')g.append(sv('circle',{r:2.6}));g.append(sv('text',t==='c'?{x:7,y:4}:{'text-anchor':'middle',y:4},n));svg.insertBefore(g,pins[0]);return{g,l,x:ox+x*u,y:oy+y*u,h,c:t==='c'}}));
+ const px=pins.map(p=>+p.dataset.x),py=pins.map(p=>+p.dataset.y),mx=ox,my=oy,span=Math.hypot(Math.max(...px)-Math.min(...px),Math.max(...py)-Math.min(...py));
+ const trip=sv('g',{class:'trip',tabindex:0,role:'button','aria-label':'여행지로 확대'});trip.append(sv('path',{d:'M0 0l-9-14a13 13 0 1 1 18 0z'}),sv('circle',{cy:-22,r:4.5}),sv('text',{'text-anchor':'middle',y:15}));svg.append(trip);
+ const boxed=(v,u)=>{const x=ox+v[0]*u,y=oy+v[1]*u,X=ox+v[2]*u,Y=oy+v[3]*u;return[Math.min(W/(X-x),H/(Y-y)),(x+X)/2,(y+Y)/2]},LV=[[1,W/2,H/2],boxed(GEO.vs,um),boxed(GEO.vc,uf)],kmin=LV[2][0]*.9,[bx,by,bX,bY]=GEO.mb;
+ const fit=()=>{const w=W/k,h=H/k;const hold=(c,S,s)=>Math.min(Math.max(S-s/2,s/2),Math.max(Math.min(S-s/2,s/2),c));cx=hold(cx,W,w);cy=hold(cy,H,h);svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);box.classList.toggle('in',Math.abs(k-1)>1e-6);
+  const s=w/(svg.clientWidth||W),far=w>(bX-bx)*um*.95||h>(bY-by)*um*.95,one=span/s<(pins.length<3?40:90),L=(cx-w/2)/s,T=(cy-h/2)/s,wd=w/s,hd=h/s;
+  gm.style.display=far?'none':'';gf.style.display=far||k<1?'':'none';det.style.display=k<.3?'none':'';det.classList.toggle('sm',k<.75);rts.style.display=one?'none':'';trip.style.display=one?'':'none';pins.forEach(p=>p.style.display=one?'none':'');
+  const used=one?[[mx/s-13,my/s-36,26,36],[mx/s-(far?42:22),my/s+2,far?84:44,17]]:pins.map(p=>[p.dataset.x/s-13,p.dataset.y/s-31,26,31]);
+  if(one){trip.setAttribute('transform',`translate(${mx} ${my}) scale(${s})`);trip.lastChild.textContent=far?'상하이 여행지':'여행지'}
   pins.forEach(p=>{const x=+p.dataset.x,y=+p.dataset.y;p.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);const l=$('.lb',p),n=l.textContent.length*11.5+6,edge=(cx+w/2-x)/s,edl=(x-cx+w/2)/s;
    const spots=[['middle',0,14,-n/2,2],['start',16,-12,14,-24],['end',-16,-12,-n-14,-24],['middle',0,-36,-n/2,-50],['start',-20,-36,-22,-50],['start',-20,14,-22,2],['end',20,14,-n+22,2],['end',20,-36,-n+22,-50],['start',-20,30,-22,18],['end',-15,-27,-n-13,-39],['start',15,-27,13,-39]];
    const ok=spots.find(q=>{const b=[x/s+q[3],y/s+q[4],n,17];return q[3]+n<edge&&-q[3]<edl&&!used.some(u=>b[0]<u[0]+u[2]&&u[0]<b[0]+b[2]&&b[1]<u[1]+u[3]&&u[1]<b[1]+b[3])&&used.push(b)});
-   l.style.display=ok?'':'none';if(ok){l.setAttribute('text-anchor',ok[0]);l.setAttribute('x',ok[1]);l.setAttribute('y',ok[2])}})};
- const zoomAt=(X,Y,nk)=>{const r=svg.getBoundingClientRect(),fx=(X-r.left)/r.width-.5,fy=(Y-r.top)/r.height-.5,o=k;k=Math.min(8,Math.max(1,nk));cx+=fx*W*(1/o-1/k);cy+=fy*H*(1/o-1/k);fit()};
- $('.all',box).onclick=()=>{k=1;cx=W/2;cy=H/2;fit()};
- svg.addEventListener('wheel',e=>{if(e.deltaY>0&&k<=1&&!e.ctrlKey)return;e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:1);zoomAt(e.clientX,e.clientY,k*Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.003)))},{passive:false});
+   l.style.display=ok?'':'none';if(ok){l.setAttribute('text-anchor',ok[0]);l.setAttribute('x',ok[1]);l.setAttribute('y',ok[2])}});
+  used.push([L,T+hd-26,110,26],[L+wd-250,T+hd-20,250,20]);
+  labs.forEach(o=>{const X=o.x/s,Y=o.y/s,b=o.c?[X-5,Y-9,o.h+12,18]:[X-o.h/2,Y-9,o.h,18],vx=(cx-w/2)/s,vy=(cy-h/2)/s,on=k<.75&&(o.l==='f')===far&&b[0]>vx+2&&b[0]+b[2]<vx+w/s-2&&b[1]>vy+2&&b[1]+b[3]<vy+h/s-2&&!used.some(u=>b[0]<u[0]+u[2]&&u[0]<b[0]+b[2]&&b[1]<u[1]+u[3]&&u[1]<b[1]+b[3]);o.g.style.display=on?'':'none';if(on){used.push(b);o.g.setAttribute('transform',`translate(${o.x} ${o.y}) scale(${s})`)}});
+  const mpp=156543.03*Math.cos(31.23*Math.PI/180)/2**svg.dataset.z*s;let n=10**Math.floor(Math.log10(mpp*70));n*=mpp*70/n>=5?5:mpp*70/n>=2?2:1;const sc=$('.sc',box);sc.textContent=n>=1000?n/1000+'km':n+'m';sc.style.width=n/mpp+'px';
+  $$('.lv button',box).forEach((b,i)=>b.setAttribute('aria-pressed',Math.abs(Math.log(k/LV[i][0]))<.02))};
+ const fly=([K,X,Y])=>{cancelAnimationFrame(raf);const a=k,x=cx,y=cy,t0=performance.now(),D=calm==='auto'?1:650;const f=t=>{let p=Math.min(1,Math.max(0,(t-t0)/D));p=p<.5?2*p*p:1-2*(1-p)**2;k=a*(K/a)**p;const q=Math.abs(K-a)<1e-9?p:(1/k-1/a)/(1/K-1/a);cx=x+(X-x)*q;cy=y+(Y-y)*q;if(p===1)k=K;fit();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+ const zoomAt=(X,Y,nk)=>{cancelAnimationFrame(raf);const r=svg.getBoundingClientRect(),fx=(X-r.left)/r.width-.5,fy=(Y-r.top)/r.height-.5,o=k;k=Math.min(8,Math.max(kmin,nk));if(Math.abs(k-1)<.015)k=1;cx+=fx*W*(1/o-1/k);cy+=fy*H*(1/o-1/k);fit()};
+ $$('.lv button',box).forEach((b,i)=>b.onclick=()=>fly(LV[i]));trip.onclick=()=>{if(moved<8)fly(LV[0])};trip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fly(LV[0])}};
+ svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&(Date.now()-scrolled<250||e.deltaY>0&&k<=kmin)){scrolled=k<=kmin?scrolled:Date.now();return}e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:1);zoomAt(e.clientX,e.clientY,k*Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.003)))},{passive:false});
  svg.addEventListener('dblclick',e=>{if(!e.target.closest('.pin'))zoomAt(e.clientX,e.clientY,k*2)});
  const pt=new Map();let gap=0,moved=0,mid=null;
- svg.addEventListener('pointerdown',e=>{if(e.button)return;if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;mid=null});
+ svg.addEventListener('pointerdown',e=>{if(e.button)return;cancelAnimationFrame(raf);if(!pt.size)moved=0;pt.set(e.pointerId,[e.clientX,e.clientY]);gap=0;mid=null});
  addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o)return;const s=W/k/svg.clientWidth,n=[e.clientX,e.clientY];moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pt.set(e.pointerId,n);
-  if(pt.size===1){if(k>1){cx-=(n[0]-o[0])*s;cy-=(n[1]-o[1])*s;fit()}return}
+  if(pt.size===1){if(k!==1){cx-=(n[0]-o[0])*s;cy-=(n[1]-o[1])*s;fit()}return}
   const[a,b]=[...pt.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(mid){cx-=(c[0]-mid[0])*s;cy-=(c[1]-mid[1])*s}if(gap)zoomAt(c[0],c[1],k*d/gap);gap=d;mid=c});
  for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{pt.delete(e.pointerId);gap=0;mid=null});
  const sec=box.closest('.tab'),mark=key=>{pins.forEach(p=>p.classList.toggle('on',p.dataset.k===key));$$('.pl',sec).forEach(l=>l.classList.toggle('on',l.dataset.k===key))};
- const calm=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+ 
  pins.forEach(p=>{const f=()=>{mark(p.dataset.k);$(`.pl[data-k="${p.dataset.k}"]`,sec)?.scrollIntoView({block:'center',behavior:calm})};p.onclick=()=>{if(moved<8)f()};p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
  $$('.no',sec).forEach(b=>b.onclick=()=>{const key=b.closest('.pl').dataset.k,p=pins.find(p=>p.dataset.k===key);if(!p){toast('이 지도 범위 밖에 있습니다');return}mark(key);k=Math.max(k,2.2);cx=+p.dataset.x;cy=+p.dataset.y;fit();if(innerWidth<960)box.scrollIntoView({block:'center',behavior:calm})});
  new ResizeObserver(fit).observe(box);return{fit}});
