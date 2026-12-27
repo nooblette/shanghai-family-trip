@@ -42,3 +42,4 @@ table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:ta
 .sc{position:absolute;left:10px;bottom:8px;border:solid #4d5a55;border-width:0 1.5px 1.5px;font-size:10.5px;line-height:13px;text-align:center;color:#33433e;white-space:nowrap;pointer-events:none}
 .gl{pointer-events:none}.gl text{font-size:12px;fill:#4a5450;stroke:#fff;stroke-width:3;paint-order:stroke;stroke-linejoin:round}.gl circle{fill:#5d6762;stroke:#fff}.gl.n text{font-size:13px;font-weight:700;fill:#77705f}.gl.w text{fill:#5D7F92;stroke:none}
 .trip{cursor:pointer;outline:none}.trip path{fill:var(--c);stroke:#fff;stroke-width:1.5}.trip:focus-visible path{stroke:#ffd23f;stroke-width:3.5}.trip circle{fill:#fff}.trip text{font-size:13px;font-weight:700;fill:var(--c);stroke:#fff;stroke-width:4;paint-order:stroke;stroke-linejoin:round}
+.fh th{padding-top:14px;color:var(--acc);font-weight:700;font-size:13px}
