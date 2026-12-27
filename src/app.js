@@ -19,8 +19,8 @@ const maps=$$('.mapbox').map(box=>{
  const labs=[['m',um],['f',uf]].flatMap(([l,u])=>GEO[l].map(([t,n,x,y])=>{const g=sv('g',{class:'gl '+t}),h=n.length*(t==='c'?11:12)+4;if(t==='c')g.append(sv('circle',{r:2.6}));g.append(sv('text',t==='c'?{x:7,y:4}:{'text-anchor':'middle',y:4},n));svg.insertBefore(g,pins[0]);return{g,l,x:ox+x*u,y:oy+y*u,h,c:t==='c'}}));
  const px=pins.map(p=>+p.dataset.x),py=pins.map(p=>+p.dataset.y),mx=ox,my=oy,span=Math.hypot(Math.max(...px)-Math.min(...px),Math.max(...py)-Math.min(...py));
  const trip=sv('g',{class:'trip',tabindex:0,role:'button','aria-label':'여행지로 확대'});trip.append(sv('path',{d:'M0 0l-9-14a13 13 0 1 1 18 0z'}),sv('circle',{cy:-22,r:4.5}),sv('text',{'text-anchor':'middle',y:15}));svg.append(trip);
- const boxed=(v,u)=>{const x=ox+v[0]*u,y=oy+v[1]*u,X=ox+v[2]*u,Y=oy+v[3]*u;return[Math.min(W/(X-x),H/(Y-y)),(x+X)/2,(y+Y)/2]},LV=[[1,W/2,H/2],boxed(GEO.vs,um),boxed(GEO.vc,uf)],kmin=LV[2][0]*.9,[bx,by,bX,bY]=GEO.mb;
- const fit=()=>{const w=W/k,h=H/k;const hold=(c,S,s)=>Math.min(Math.max(S-s/2,s/2),Math.max(Math.min(S-s/2,s/2),c));cx=hold(cx,W,w);cy=hold(cy,H,h);svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);box.classList.toggle('in',Math.abs(k-1)>1e-6);
+ const boxed=(v,u)=>{const x=ox+v[0]*u,y=oy+v[1]*u,X=ox+v[2]*u,Y=oy+v[3]*u;return[Math.min(W/(X-x),H/(Y-y)),(x+X)/2,(y+Y)/2]},home=[1,W/2,H/2],kmin=boxed(GEO.vc,uf)[0]*.9,[bx,by,bX,bY]=GEO.mb;
+ const fit=()=>{const w=W/k,h=H/k;const hold=(c,S,s)=>Math.min(Math.max(S-s/2,s/2),Math.max(Math.min(S-s/2,s/2),c));cx=hold(cx,W,w);cy=hold(cy,H,h);svg.setAttribute('viewBox',`${cx-w/2} ${cy-h/2} ${w} ${h}`);const z=Math.abs(k-1)>1e-6;box.classList.toggle('in',z);$('.all',box).hidden=!z;
   const s=w/(svg.clientWidth||W),far=w>(bX-bx)*um*.95||h>(bY-by)*um*.95,one=span/s<(pins.length<3?40:90),L=(cx-w/2)/s,T=(cy-h/2)/s,wd=w/s,hd=h/s;
   gm.style.display=far?'none':'';gf.style.display=far||k<1?'':'none';det.style.display=k<.3?'none':'';det.classList.toggle('sm',k<.75);rts.style.display=one?'none':'';trip.style.display=one?'':'none';pins.forEach(p=>p.style.display=one?'none':'');
   const used=one?[[mx/s-13,my/s-36,26,36],[mx/s-(far?42:22),my/s+2,far?84:44,17]]:pins.map(p=>[p.dataset.x/s-13,p.dataset.y/s-31,26,31]);
@@ -31,11 +31,10 @@ const maps=$$('.mapbox').map(box=>{
    l.style.display=ok?'':'none';if(ok){l.setAttribute('text-anchor',ok[0]);l.setAttribute('x',ok[1]);l.setAttribute('y',ok[2])}});
   used.push([L,T+hd-26,110,26],[L+wd-250,T+hd-20,250,20]);
   labs.forEach(o=>{const X=o.x/s,Y=o.y/s,b=o.c?[X-5,Y-9,o.h+12,18]:[X-o.h/2,Y-9,o.h,18],vx=(cx-w/2)/s,vy=(cy-h/2)/s,on=k<.75&&(o.l==='f')===far&&b[0]>vx+2&&b[0]+b[2]<vx+w/s-2&&b[1]>vy+2&&b[1]+b[3]<vy+h/s-2&&!used.some(u=>b[0]<u[0]+u[2]&&u[0]<b[0]+b[2]&&b[1]<u[1]+u[3]&&u[1]<b[1]+b[3]);o.g.style.display=on?'':'none';if(on){used.push(b);o.g.setAttribute('transform',`translate(${o.x} ${o.y}) scale(${s})`)}});
-  const mpp=156543.03*Math.cos(31.23*Math.PI/180)/2**svg.dataset.z*s;let n=10**Math.floor(Math.log10(mpp*70));n*=mpp*70/n>=5?5:mpp*70/n>=2?2:1;const sc=$('.sc',box);sc.textContent=n>=1000?n/1000+'km':n+'m';sc.style.width=n/mpp+'px';
-  $$('.lv button',box).forEach((b,i)=>b.setAttribute('aria-pressed',Math.abs(Math.log(k/LV[i][0]))<.02))};
+  const mpp=156543.03*Math.cos(31.23*Math.PI/180)/2**svg.dataset.z*s;let n=10**Math.floor(Math.log10(mpp*70));n*=mpp*70/n>=5?5:mpp*70/n>=2?2:1;const sc=$('.sc',box);sc.textContent=n>=1000?n/1000+'km':n+'m';sc.style.width=n/mpp+'px';};
  const fly=([K,X,Y])=>{cancelAnimationFrame(raf);const a=k,x=cx,y=cy,t0=performance.now(),D=calm==='auto'?1:650;const f=t=>{let p=Math.min(1,Math.max(0,(t-t0)/D));p=p<.5?2*p*p:1-2*(1-p)**2;k=a*(K/a)**p;const q=Math.abs(K-a)<1e-9?p:(1/k-1/a)/(1/K-1/a);cx=x+(X-x)*q;cy=y+(Y-y)*q;if(p===1)k=K;fit();if(p<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
  const zoomAt=(X,Y,nk)=>{cancelAnimationFrame(raf);const r=svg.getBoundingClientRect(),fx=(X-r.left)/r.width-.5,fy=(Y-r.top)/r.height-.5,o=k;k=Math.min(8,Math.max(kmin,nk));if(Math.abs(k-1)<.015)k=1;cx+=fx*W*(1/o-1/k);cy+=fy*H*(1/o-1/k);fit()};
- $$('.lv button',box).forEach((b,i)=>b.onclick=()=>fly(LV[i]));trip.onclick=()=>{if(moved<8)fly(LV[0])};trip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fly(LV[0])}};
+ $('.all',box).onclick=()=>fly(home);trip.onclick=()=>{if(moved<8)fly(home)};trip.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fly(home)}};
  svg.addEventListener('wheel',e=>{if(!e.ctrlKey&&(Date.now()-scrolled<250||e.deltaY>0&&k<=kmin)){scrolled=k<=kmin?scrolled:Date.now();return}e.preventDefault();const d=e.deltaY*(e.deltaMode===1?16:1);zoomAt(e.clientX,e.clientY,k*Math.exp(-Math.max(-120,Math.min(120,d))*(e.ctrlKey?.01:.003)))},{passive:false});
  svg.addEventListener('dblclick',e=>{if(!e.target.closest('.pin'))zoomAt(e.clientX,e.clientY,k*2)});
  const pt=new Map();let gap=0,moved=0,mid=null;
