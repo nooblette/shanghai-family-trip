@@ -7,3 +7,12 @@
 - `config.local.json`: Supabase 주소, 키, 본문 열쇠. 저장소에 올리지 않습니다.
 
 일정을 고친 뒤 `node src/build.mjs`를 실행하고 `site/`를 커밋하면 GitHub Actions가 배포합니다.
+
+## 일정 편집
+
+DAY 탭에서 장소를 추가, 수정, 삭제하고 손잡이를 끌어 순서와 날짜를 바꿀 수 있습니다.
+
+- `src/plan.js` 일정 계산(순수 함수), `src/sync.js` 저장과 동기화, `src/edit.js` 화면
+- `src/schema_plan.sql` 바뀐 일정을 저장하는 테이블과 함수. Supabase SQL Editor에서 한 번 실행합니다.
+- `supabase/functions/trip-link/index.ts` 지도 공유 링크를 좌표로 바꾸는 Edge Function. 이름은 `trip-link`, Verify JWT는 끕니다(함수 안에서 기기 토큰을 확인합니다).
+- 테스트: `node --test test/*.test.mjs`

@@ -8,11 +8,12 @@ const URL_={{URL}},PUB={{PUB}},IV={{IV}},K='shanghai-trip-pass';
 const $=s=>document.querySelector(s),msg=t=>$('#msg').textContent=t||'';
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rpc=async(f,a)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(`${URL_}/rest/v1/rpc/${f}`,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify(a),signal:c.signal});if(!r.ok)throw Object.assign(new Error(f),{status:r.status});return await r.json()}finally{clearTimeout(t)}};
+const link=async(url,token)=>{const r=await fetch(`${URL_}/functions/v1/trip-link`,{method:'POST',headers:{apikey:PUB,'Content-Type':'application/json'},body:JSON.stringify({url,token}),signal:AbortSignal.timeout?.(20000)});if(!r.ok)throw Object.assign(new Error('link'),{status:r.status});return r.json()};
 const forget=()=>{try{localStorage.removeItem(K)}catch{}};
 const open_=async p=>{const k=await crypto.subtle.importKey('raw',b64(p.key),'AES-GCM',false,['decrypt']);
  const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(IV)},k,b64($('#box').textContent))));
  $('#lock').remove();document.body.insertAdjacentHTML('afterbegin',d.html);
- new Function('API',d.js)({rpc,token:p.token,lock:m=>{forget();try{sessionStorage.setItem(K,m||'')}catch{}location.reload()}})};
+ new Function('API',d.js)({rpc,link:u=>link(u,p.token),key:p.key,token:p.token,lock:m=>{forget();try{sessionStorage.setItem(K,m||'')}catch{}location.reload()}})};
 const WHY={format:'숫자 6자리를 입력하세요.',busy:'잠시 후 다시 눌러 주세요.',wait:'여러 번 틀려 잠겼습니다. 15분 뒤에 다시 시도하세요.',day:'오늘 시도 횟수를 넘었습니다. 내일 다시 시도하세요.',setup:'아직 여행 코드가 설정되지 않았습니다.'};
 $('#lock form').onsubmit=async e=>{e.preventDefault();const i=$('#code'),b=$('#lock button'),c=i.value.replace(/\D/g,'');if(c.length!==6){msg(WHY.format);return}
  b.disabled=true;msg('확인하는 중입니다');

@@ -7,7 +7,7 @@ if(!/^sb_publishable_/.test(c.publishableKey))throw new Error('publishable 키�
 const b=u=>Buffer.from(u).toString('base64');
 if(!c.contentKey){c.contentKey=b(wc.getRandomValues(new Uint8Array(32)));wr(cf,JSON.stringify(c,null,2)+'\n',{mode:0o600})}
 const html=t('body.html'),iv=wc.getRandomValues(new Uint8Array(12)),k=await wc.subtle.importKey('raw',Buffer.from(c.contentKey,'base64'),'AES-GCM',false,['encrypt']);
-const box=await wc.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({html,js:t('app.js')})));
+const box=await wc.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify({html,js:['plan.js','sync.js','app.js','edit.js'].map(t).join('\n')})));
 const v={CSS:t('style.css'),SKY:html.match(/<svg class="sky"[\s\S]*?<\/svg>/)[0],BOX:b(box),URL:JSON.stringify(c.supabaseUrl),PUB:JSON.stringify(c.publishableKey),IV:JSON.stringify(b(iv))};
 const page=v=>t('shell.html').replace(/\{\{(\w+)\}\}/g,(_,n)=>v[n]);
 wr(at('../상하이_2박3일_여행일정.html'),page(v));
