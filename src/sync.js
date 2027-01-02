@@ -4,7 +4,7 @@ const PLANSYNC=(io,on)=>{const KEYS=['d1','d2','d3'];let D={},st='idle',busy=nul
  try{const x=JSON.parse(io.get()||'null');if(x?.D)D=x.D}catch{}
  const store=()=>{try{io.set(JSON.stringify({D}));return true}catch{return false}};
  const state=s=>{st=s;on.state?.(s)};
- const api={get:k=>D[k]?.v??null,state:()=>st,dirty:()=>KEYS.some(k=>D[k]?.dirty),
+ const api={get:k=>D[k]?.v??null,at:k=>D[k]?.ts||0,state:()=>st,dirty:()=>KEYS.some(k=>D[k]?.dirty),
   // 여러 날짜를 한 번에 바꾼다. v가 null이면 원래 일정
   put(map){for(const[k,v]of Object.entries(map))D[k]={v,ts:Math.max(io.now(),(D[k]?.ts||0)+1),base:D[k]?.dirty?D[k].base:D[k]?.ts||0,dirty:true};const ok=store();return ok},
   async sync(){if(busy){again=true;return busy}busy=run();try{await busy}finally{busy=null}if(again){again=false;return api.sync()}}};
