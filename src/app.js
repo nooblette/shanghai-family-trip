@@ -55,7 +55,7 @@ $$('.cp').forEach(b=>b.onclick=async()=>{const t=b.dataset.c;try{await navigator
 // 준비물
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const PERSON={'출발 전 준비':['입국신고서 작성 · 1월 15일(금)','여행자보험 가입 (카카오페이손해보험)','알리페이 사용자 인증','알리페이에 해외 결제 카드 등록','고덕지도 로그인','디디택시 로그인','eSIM 또는 로밍 신청','여권 유효기간 확인 (6개월 이상 권장)'],'준비물':['여권','휴대폰, 충전기, 케이블','보조배터리 (기내 반입만 가능)','해외 결제 카드, 위안화 소액','멀티 어댑터 (중국 220V)','겨울 외투, 목도리, 장갑','편한 신발','상비약, 휴지, 물티슈']};
-const COMMON={'함께 확인할 것':['점도덕 일요일 아침 대기 상황','양꼬치 알리페이 원격 대기 등록 가능 여부','임시정부 유적지 운영시간과 입장료','홍쿠이자 대기 상황, 원격 대기 등록 여부','푸동공항 택시 승차 위치','호텔 체크아웃 시간','항공권·호텔 예약 확인서 저장']};
+const COMMON={'함께 확인할 것':['점도덕 일요일 아침 대기 상황','양꼬치 알리페이 원격 대기 등록 가능 여부','임시정부 유적지 운영시간과 입장료','홍쿠이자 대기 상황, 원격 대기 등록 여부','푸동공항 택시 승차 위치','호텔 체크아웃 시간','항공권·호텔 예약 확인서 저장','예원 등불축제 입장권 예매 · 1월 17일(일) 방문 · 1월 4일 할인표, 1월 8일 정가표']};
 // 기본 항목은 모든 기기에서 같은 id를 쓴다. 그래야 서로 같은 항목으로 맞춰진다
 const make=(id,name,g,o,fixed)=>({id,name,fixed:!!fixed,o,memo:'',groups:Object.entries(g).map(([t,i])=>({t,items:i.map((x,n)=>({id:'d'+n,t:x,d:false,o:n}))}))});
 const fresh=()=>({users:[make('c','공통',COMMON,0,1),make('p1','여행자 1',PERSON,1),make('p2','여행자 2',PERSON,2)]});
@@ -75,14 +75,18 @@ const say=t=>$('#store').textContent=t+' 메모는 이 기기에만 저장됩니
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify({M,memos,on:S.on}))}catch{say('이 브라우저에는 저장할 수 없어 창을 닫으면 맞추지 못한 체크가 사라집니다.')}};
 let timer;const save=()=>{S.users.forEach(u=>memos[u.id]=u.memo);const hit=note();store();if(hit){clearTimeout(timer);timer=setTimeout(sync,700)}};
 try{st=JSON.parse(localStorage.getItem(KEY))}catch{}
-if(st?.M){M=st.M;memos=st.memos||{};S.on=st.on;build()}
+if(st?.M){M=st.M;memos=st.memos||{};S.on=st.on;
+ // 나중에 더한 공통 기본 항목 채우기. 지운 항목은 x 기록이 남아 있어 되살아나지 않는다
+ for(const[k,v]of Object.entries(flat(fresh())))if(k.startsWith('i:c:')&&!M[k])M[k]={v,ts:0};
+ build()}
 else{// 예전 버전에서 이 브라우저에 저장한 체크 가져오기
  let o=null;try{o=JSON.parse(localStorage.getItem('shanghai-trip-v1'))}catch{}
  if(Array.isArray(o?.users)&&o.users.length){const free=['p1','p2'],take=n=>{const i=free.indexOf(n);return i<0?null:free.splice(i,1)[0]},ids=new Map();
   for(const u of o.users)if(u.fixed)ids.set(u,'c');else if(/^여행자 [12]$/.test(u.name))ids.set(u,take('p'+u.name.slice(-1)));
   for(const u of o.users)if(!ids.get(u))ids.set(u,free.shift()||u.id);
-  S.users=o.users.map((u,n)=>{const id=ids.get(u),def=Object.values(u.fixed?COMMON:PERSON);if(u.id===o.on)S.on=id;memos[id]=u.memo||'';
-   return{id,name:u.name,fixed:!!u.fixed,memo:u.memo||'',o:{c:0,p1:1,p2:2}[id]??10+n,groups:u.groups.map((g,gi)=>({t:g.t,items:g.items.map((x,i)=>{const d=(def[gi]||[]).indexOf(x.t);return{id:d<0?x.id:'d'+d,t:x.t,d:x.d,o:d<0?100+i:d}})}))}});note(1)}
+  const late=COMMON['함께 확인할 것'][7];S.users=o.users.map((u,n)=>{const id=ids.get(u),def=Object.values(u.fixed?COMMON:PERSON);if(u.id===o.on)S.on=id;memos[id]=u.memo||'';
+   return{id,name:u.name,fixed:!!u.fixed,memo:u.memo||'',o:{c:0,p1:1,p2:2}[id]??10+n,groups:u.groups.map((g,gi)=>({t:g.t,items:g.items.map((x,i)=>{const d=(def[gi]||[]).indexOf(x.t);return{id:d<0?x.id:'d'+d,t:x.t,d:x.d,o:d<0?100+i:d}})}))}});
+  const c0=S.users.find(u=>u.id==='c')?.groups[0];if(c0&&!c0.items.some(x=>x.id==='d7'))c0.items.push({id:'d7',t:late,d:false,o:7});note(1)}
  build()}
 const cnt=u=>{const i=u.groups.flatMap(g=>g.items);return i.filter(x=>x.d).length+'/'+i.length};
 const heads=()=>{const f=$('#addUser');$('#users').replaceChildren(...S.users.map(u=>{const b=el('button',{type:'button',onclick(){const again=S.on===u.id;S.on=u.id;save();draw();if(again)$('#nm')?.select()}},u.name,el('small',{},cnt(u)));b.setAttribute('role','tab');b.setAttribute('aria-selected',u.id===S.on);return b}),el('button',{type:'button',id:'plus',onclick(){f.hidden=!f.hidden;if(!f.hidden)$('#newUser').focus()}},'+ 사용자 추가'))};
