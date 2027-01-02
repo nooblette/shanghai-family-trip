@@ -1,0 +1,7 @@
+import test from 'node:test';import a from 'node:assert/strict';import { readFileSync as rd } from 'node:fs';
+const W = new Function(rd(new URL('../src/weather.js', import.meta.url), 'utf8') + ';return WEATHER')(), H = 36e5, D = ['2030-03-10', '2030-03-11'], at = s => Date.parse(s);
+test('예보 범위 16일 안에 들어올 때만 받는다', () => { a.equal(W.due(D, 0, at('2030-02-22T10:00:00+08:00')), false); a.equal(W.due(D, 0, at('2030-02-23T00:10:00+08:00')), true); a.equal(W.due(D, 0, at('2030-03-11T23:00:00+08:00')), true); a.equal(W.due(D, 0, at('2030-03-12T00:10:00+08:00')), false) });
+test('3시간이 지나야 다시 받는다', () => { const n = at('2030-03-01T12:00:00+08:00'); a.equal(W.due(D, n - 2.9 * H, n), false); a.equal(W.due(D, n - 3 * H, n), true); a.equal(W.due(D, n + H, n), true, '기기 시계가 뒤로 간 경우') });
+test('필요한 날짜만 고르고 빈 값은 버린다', () => { const j = { daily: { time: ['2030-03-09', ...D], temperature_2m_min: [1, 2, 3], temperature_2m_max: [1, 9, 8], apparent_temperature_min: [1, 0, 1], apparent_temperature_max: [1, 7, null] } }; a.deepEqual(W.pick(j, D), { '2030-03-10': [2, 9, 0, 7] }); a.deepEqual(W.pick({ error: true }, D), {}); a.deepEqual(W.pick(null, D), {}) });
+test('구간과 표기', () => { a.deepEqual([-3, -.6, -.4, 4.4, 4.5, 9.6, 14.4, 15].map(W.band), [0, 0, 1, 1, 2, 3, 3, 4]); a.deepEqual([-1.4, -.4, 7.5].map(W.deg), ['−1°', '0°', '8°']) });
+test('요청에 여행 날짜가 없다', () => a.ok(!/\d{4}-\d{2}|start|end/.test(W.URL)));

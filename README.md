@@ -16,3 +16,7 @@ DAY 탭에서 장소를 추가, 수정, 삭제하고 손잡이를 끌어 순서�
 - `src/schema_plan.sql` 바뀐 일정을 저장하는 테이블과 함수. Supabase SQL Editor에서 한 번 실행합니다.
 - `supabase/functions/trip-link/index.ts` 지도 공유 링크를 좌표로 바꾸는 Edge Function. 이름은 `trip-link`, Verify JWT는 끕니다(함수 안에서 기기 토큰을 확인합니다).
 - 테스트: `node --test test/*.test.mjs`
+
+## 날씨
+
+`src/weather.js`. 예보는 [Open-Meteo](https://open-meteo.com/)(CC BY 4.0, 키 없음)에서 받습니다. 요청에는 여행 날짜를 넣지 않고, 예보가 없는 날은 미리 계산해 둔 10년 평균을 보여줍니다.

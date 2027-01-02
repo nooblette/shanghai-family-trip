@@ -125,3 +125,14 @@ $('#now').onclick=sync;$('#relock').onclick=()=>{if(confirm('이 기기를 잠�
 $('#panel').addEventListener('focusout',()=>setTimeout(()=>{if(!typing())sync()},300));
 addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});setInterval(()=>{if(!document.hidden)sync()},20000);
 draw();store();sync();addEventListener('hashchange',()=>show(location.hash.slice(1)));show(location.hash.slice(1)||'all');
+// 날씨: 예보를 받은 날은 예보, 아니면 지난 10년 평균. 이 칸만 다시 그린다
+{const KEY='shanghai-trip-wx',ds=$$('.tab[data-date]'),dates=ds.map(s=>s.dataset.date);let W={at:0,d:{}},busy=false;try{const w=JSON.parse(localStorage.getItem(KEY));if(w?.d)W=w}catch{}
+const IC=[['영하, 두꺼운 외투와 방한용품','<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'],
+ ['쌀쌀함, 장갑','<path d="M6 15.5V6.2A4.2 4.2 0 0 1 10.200 2h.6A4.200 4.200 0 0 1 15 6.200v3.600l1.500-1.700a2.200 2.200 0 0 1 3.400 2.800l-3.400 4.600z"/><rect x="5.500" y="17" width="11.500" height="5" rx="1.500"/>'],
+ ['서늘함, 코트','<path d="M8.500 2 12 6.500 15.500 2l4 2L22 15h-3.300l-1.200-4.500V22h-4.800V9h-1.400v13H6.500V10.500L5.300 15H2L4.500 4z"/>'],
+ ['선선함, 긴팔','<path d="M8.500 3a3.500 2.800 0 0 0 7 0l4 2L22 17h-3.300l-1.500-6.500V21H6.800V10.500L5.300 17H2L4.500 5z"/>'],
+ ['포근함, 가벼운 옷','<circle cx="12" cy="12" r="5"/><path d="M12 1.800v2.400M12 19.800v2.400M1.800 12h2.400M19.800 12h2.400M4.800 4.800l1.700 1.700M17.500 17.500l1.700 1.700M4.800 19.200l1.700-1.700M17.500 6.500l1.700-1.700" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>']];
+const cell=(n,t,f)=>{const b=WEATHER.band(t),s=el('span',{className:'t b'+b});s.innerHTML=`<svg viewBox="0 0 24 24" role="img" aria-label="${IC[b][0]}"><title>${IC[b][0]}</title>${IC[b][1]}</svg>`;s.append(el('span',{},n+' ',el('b',{},WEATHER.deg(t))),el('small',{},'체감 '+WEATHER.deg(f)));return s};
+const paint=()=>ds.forEach(s=>{const f=W.d[s.dataset.date],v=f||s.dataset.avg.split(',').map(Number),t=new Date(W.at),box=$('.wx',s);box.replaceChildren(cell('최저',v[0],v[2]),cell('최고',v[1],v[3]),el('span',{className:'src'},f?`예보 · ${t.getMonth()+1}/${t.getDate()} ${t.getHours()}시 기준 · `:'지난 10년 평균 · ',el('a',{href:'https://open-meteo.com/',target:'_blank',rel:'noopener'},'Open-Meteo')))});
+const load=async()=>{if(busy||!navigator.onLine||!WEATHER.due(dates,W.at,Date.now()))return;busy=true;try{const r=await fetch(WEATHER.URL,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout?.(10000)});if(!r.ok)throw 0;const d=WEATHER.pick(await r.json(),dates);if(Object.keys(d).length){W={at:Date.now(),d:{...W.d,...d}};try{localStorage.setItem(KEY,JSON.stringify(W))}catch{}paint()}}catch{}finally{busy=false}};
+paint();load();addEventListener('online',load);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()})}
